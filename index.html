@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#F6F3ED" />
+    <script>(function(){var t="light";try{t=localStorage.getItem("sion-theme")==="dark"?"dark":"light"}catch(e){}document.documentElement.classList.add(t);if(t==="dark"){document.querySelector('meta[name="theme-color"]').setAttribute("content","#071428")}})()</script>
+    <meta name="description" content="Sion WorkBand — NFC worker registration and site access for mines and contractors. Interactive demo with sample data." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Sion WorkBand · Live demo</title>
+    <style>
+      html,body{background:#071428;margin:0}
+      #boot{position:fixed;inset:0;display:grid;place-items:center;background:#071428;z-index:100}
+      html.light,html.light body,html.light #boot{background:#F6F3ED}
+      #boot svg{width:84px;height:84px}
+      #boot .d{animation:bp 1s ease-in-out infinite}
+      @keyframes bp{50%{opacity:.35}}
+    </style>
+  </head>
+  <body>
+    <div id="boot" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="6" y="18" width="52" height="28" rx="14" fill="none" stroke="#14A89B" stroke-width="4"/><circle class="d" cx="40" cy="32" r="5" fill="#F28C28"/></svg></div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

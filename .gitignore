@@ -1,0 +1,10 @@
+node_modules
+dist
+*.local
+.wrangler
+*.tsbuildinfo
+.env
+.env.*
+.DS_Store
+.vscode
+.claude

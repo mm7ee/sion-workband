@@ -1,0 +1,119 @@
+# Sion WorkBand — interactive pitch demo
+
+An interactive, browser-only demo of **Sion WorkBand**, an NFC worker-registration and site-access platform for mines and contractors. All data is generated in the browser from a fixed seed, so the demo looks the same on every load. There is no backend.
+
+> Demo environment · sample data. Every company, site and person in it is fictional.
+
+## Run it
+
+Requires Node 18+ (tested on Node 24).
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Type-check (strict TS) and production build to `dist/` |
+| `npm run preview` | Serve the production build on http://localhost:4173 |
+| `npm run typecheck` | Type-check only |
+
+## Presenting
+
+- **Sign in first.** The demo opens on a login page with four demo accounts. Pick one and the email and password fill in, then press **Sign in**. All accounts use the password `demo2026`. The session lasts for the browser tab. **Sign out** is in the profile menu at the top right. The browser remembers the last account, so the next visit opens a **Welcome back** card with **Continue as …** and **Switch account**, plus a link to remove the remembered account. **Switch account** is also in the profile menu at the top right and goes straight to the account picker. There is no role switcher inside the app, so switching always means signing in as the other account.
+- **Each role sees only its sections.** The nav, command palette, shortcuts, console links and guided tour follow the same rules. The rules live in `SECTION_ACCESS` in `src/lib/permissions.ts`.
+
+  | Section | Admin | Mine client | Contractor | Supervisor |
+  |---|:-:|:-:|:-:|:-:|
+  | Gate | ✓ | ✓ | | ✓ |
+  | Offline sync | ✓ | | | ✓ |
+  | Dashboard (scoped) | ✓ | ✓ | ✓ (own staff) | ✓ (own site) |
+  | Worker register (scoped) | ✓ | ✓ | ✓ | ✓ |
+  | Wristband lifecycle | ✓ | | ✓ (requests only) | ✓ |
+  | Alerts | ✓ | | ✓ | ✓ |
+  | Payroll export | ✓ | ✓ (read-only) | ✓ | |
+  | Supervisor mobile app | ✓ | | | ✓ |
+  | Architecture and delivery plan | ✓ | ✓ | | |
+
+  For the full story, present as **Sion admin**: the guided tour covers every section, including a preview of the contractor view.
+- **Play guided tour** (or press `G`): a ~90-second scripted walkthrough with lower-third captions and Pause / Next / End controls. It taps at the gate, cuts and restores the link, filters the dashboard, opens a worker, replaces a lost band, switches to the Contractor role and shows the alerts in French.
+- **Light mode is the default.** The sun/moon switch in the top bar (or `D`) changes to dark mode for the whole demo, and the choice is remembered in this browser. Phone screens and the live 3D mine map stay dark in both themes.
+- **Sound is muted by default.** Use the speaker button in the top bar to turn on the gate chimes and the sync whoosh.
+- **Weak laptop or projector machine?** Open the URL with `?lite` (for example `http://localhost:4173/?lite`). This drops the 3D postprocessing (bloom, chromatic aberration, vignette) and keeps everything else.
+
+| Key | Action |
+|---|---|
+| `T` | Tap at the gate (current scenario) |
+| `O` | Cut the link / restore it |
+| `R` | Cycle role (Sion admin → Mine client → Contractor → Supervisor) |
+| `L` | Toggle English / French |
+| `D` | Toggle light / dark mode |
+| `G` | Start or stop the guided tour |
+| `⌘K` / `Ctrl+K` | Command palette (sections, workers, bands, actions) |
+| `?` | Shortcut sheet |
+| `Esc` | Close any dialog |
+
+## What is in the demo
+
+| Section | Highlights |
+|---|---|
+| Loader + hero | Particle-assembled wristband, glossy 3D band with a glowing NFC chip, ripple rings, dust, mouse parallax. On scroll, the band flies into a gate reader (GSAP ScrollTrigger + Lenis). |
+| Live gate simulator | 3D reader with LED ring and turnstile. Scenarios: valid, medical expired, blocked band, licence expiring in 6 days. Every tap logs a ULID event with device ID and timestamp. |
+| Offline mode | Cut the link and taps keep working from the cached register. Events stack as encrypted cubes in a local queue, including one retry duplicate and one double entry. On restore they stream to AWS Cape Town in time order, are deduplicated on event ID + device ID + timestamp, and the conflict lands in the supervisor inbox. |
+| Command console (dashboard) | A full admin console embedded in the page: collapsible sidebar with live badges and a site switcher, worker search (opens the profile), notifications, a light/dark theme toggle, and a role card that cycles roles. Pastel KPI cards with deltas and sparklines; an on-site vs underground trend for Today / 7d / 30d / YTD; a workforce-mix donut; a 3D mine cross-section that stays dark, with live worker dots and an expandable map; compliance health; a "Needs attention" table (expiring / lapsed); live gate activity; hours per worker; and expiring documents. Clicking a contractor (donut, legend or map chip) or a mine level filters the whole console, and the 3D dots for the other contractors dim. |
+| Worker register | Virtualised table of ~300 workers with search and filters. The profile drawer has compliance rings, documents, recent taps and the wristband panel. A POPIA note confirms that only expiry dates and fitness status are stored. |
+| Wristband lifecycle | An explicit state machine (`src/lib/bandMachine.ts`) drawn in SVG. A token travels each transition, a reason code is captured, and the audit trail is typewritten. Replace locks the old band red and issues a new band to the same worker record. |
+| Roles | The four roles re-theme the accent colour and apply the permission matrix (`src/lib/permissions.ts`). For example, the Contractor role sees only its own staff and gets "Request" buttons instead of "Issue"/"Block". |
+| Alerts & payroll | A phone mock-up with chat and SMS alerts in EN/FR. The payroll export generates a real `.csv` and `.xlsx` (SheetJS) by period, contractor and site. |
+| Supervisor app | An NFC scan screen, a result card, a quick block action and the offline queue counter. |
+| Architecture | Animated field → edge → AWS Cape Town diagram with hover explanations, the ownership statement and the M1–M5 timeline. |
+
+## Project structure
+
+```
+src/
+  App.tsx                 shell: loader, Lenis/ScrollTrigger, ambient ticker, lazy sections
+  components/             top bar, logo, ripple, count-up, phone frame, toasts, flags…
+  scenes/                 React Three Fiber scenes (lazy-loaded, paused off-screen)
+  features/
+    hero/ gate/ offline/ dashboard/ register/ lifecycle/
+    roles/ alerts/ payroll/ mobile/ architecture/ tour/ palette/ shortcuts/
+  data/                   seeded RNG, ULIDs, name pools, deterministic generators
+  store/useApp.ts         Zustand store: taps, queue, sync, bands, audit, alerts, roles
+  lib/                    band state machine, sync planner (dedupe + conflicts), permissions,
+                          Web Audio synth, formatting (Africa/Johannesburg, en-GB / fr-FR)
+  i18n/                   en.ts / fr.ts (every user-facing string)
+```
+
+## Deploy
+
+The output is a static site in `dist/`.
+
+**Vercel**: import the repo. Framework preset: *Vite*. Build command: `npm run build`. Output directory: `dist`. `vercel.json` adds long-lived caching for hashed assets.
+
+**Cloudflare Pages**: build command `npm run build`, output directory `dist`. `public/_headers` adds the same caching.
+
+**Any static host**: upload the contents of `dist/`.
+
+## Performance and accessibility notes
+
+- 3D scenes are code-split and loaded on demand. DPR is clamped to 1–1.75, worker dots and particles are instanced, and each canvas stops rendering when it is off-screen.
+- Shaders are compiled with `renderer.compileAsync` before the first frame, and each canvas fades in only once it is fully compiled.
+- Sections below the hero mount as they approach the viewport (or on first interaction), which keeps startup light.
+- Lighthouse (desktop, measured on an Intel iGPU laptop): FCP 0.5 s, LCP 1.2 s, CLS ≈ 0, Accessibility 100, Best Practices 100. Performance scores ~61, or ~65 with `?lite`. The remaining blocking time is WebGL shader compilation for the hero's postprocessing, which depends heavily on the GPU and driver. Expect higher scores on machines with a discrete GPU or Apple Silicon.
+- `prefers-reduced-motion` is respected: no scroll pinning, static 3D, and fades instead of motion.
+- Keyboard navigable, with visible focus rings, an ARIA live region for tap results and a skip link.
+- Both themes pass an axe WCAG 2 AA audit of the full page. Accent and status colours are re-stepped in light mode so that text keeps at least 4.5:1 contrast.
+- Charts use a categorical palette validated for colour-vision deficiency against the dark surface. Status colours always come with an icon or label.
+
+## Known limitations
+
+- SheetJS is installed from npm (`xlsx@0.18.5`). That version has known advisories in its file **parsing** code. The demo only **writes** files, so they do not apply here. If the project is taken further, switch to the SheetJS CDN build (`https://cdn.sheetjs.com/`), which needs a registry policy that allows tarball URLs.
+- All data, including hours and payroll figures, is simulated.
+
+## Icons and photos
+
+- **Icons**: [Streamline](https://www.streamlinehq.com) Core free set, licensed CC BY 4.0. The icons come from the `@iconify-json/streamline` dev dependency. `node scripts/gen-icons.mjs` bundles only the icons the app uses into `src/components/icons/streamline.ts`. To add an icon, add it to the `MAP` in that script and run it again. Render icons with `<Icon name="…" />` from `src/components/icons/Icon.tsx`. The footer carries the required credit ("Free icons from Streamline"). Keep it.
+- **Worker photos**: 47 synthetic faces from the SFHQ dataset (MIT, © 2022 David Beniaguev). They are AI-generated, so none of them shows a real person. They live in `public/avatars/` as 160 px WebP files, about 208 KB in total, alongside `LICENSE-SFHQ.txt`. `src/data/avatars.ts` deals them out deterministically, matching each face to the gender of the worker's first name. If an image fails to load, the avatar falls back to initials.
