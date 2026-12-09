@@ -23,8 +23,8 @@ export function DashboardSection() {
         </AnimatePresence>
       }
     >
-      <motion.div initial={{ opacity: 0, y: 30, scale: 0.985 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, margin: '-8%' }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}>
-        <Console />
+      <motion.div initial={{ opacity: 0, y: 30, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}>
+        <Console embedded />
       </motion.div>
     </Section>
   );

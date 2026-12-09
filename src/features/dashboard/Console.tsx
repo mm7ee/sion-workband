@@ -8,7 +8,7 @@ import { DENIED_BASE, useApp, useScopedWorkers } from '@/store/useApp';
 import { useInView, useIsMobile, useOnceInView, useReducedMotion } from '@/lib/hooks';
 import { ALERT_ROLES, ROLE_PERSON, access, canSee } from '@/lib/permissions';
 import type { RoleId } from '@/data/types';
-import { scrollToSection } from '@/lib/scroll';
+import { scrollToSection } from '@/lib/nav';
 import { fmtDayMonth, fmtNum, fmtPct, fmtTime } from '@/lib/format';
 import { CountUp } from '@/components/CountUp';
 import { Avatar, PersonaAvatar } from '@/components/Avatar';
@@ -490,7 +490,8 @@ function GateActivity({ workers }: { workers: Worker[] }) {
 
 /* ─────────────────────────── console ─────────────────────────── */
 
-export function Console() {
+/** `embedded`: inside the app workspace, which already provides navigation, theme and account controls */
+export function Console({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation();
   const lang = useApp((s) => s.lang);
   const role = useApp((s) => s.role);
@@ -567,51 +568,54 @@ export function Console() {
 
   return (
     <div className={`cx ${mode === 'dark' ? 'cx-dark' : ''} relative flex min-h-[900px] overflow-hidden`} data-tour="console">
-      <Sidebar collapsed={collapsed} active={active} onNav={onNav} badges={{ attention: att.expired.length + att.soon.length, alerts: alerts.length, offline: queue.length }} />
+      {!embedded && <Sidebar collapsed={collapsed} active={active} onNav={onNav} badges={{ attention: att.expired.length + att.soon.length, alerts: alerts.length, offline: queue.length }} />}
 
       <div className="min-w-0 flex-1">
         {/* top bar */}
         <div className="cx-line sticky top-0 z-30 flex items-center gap-3 border-b px-4 py-3.5 backdrop-blur sm:px-6" style={{ background: 'rgb(var(--cx-bg) / 0.85)' }}>
-          <button type="button" onClick={() => setCollapsed((c) => !c)} className="hidden h-10 w-10 place-items-center rounded-xl text-ink-muted hover:text-ink lg:grid" aria-label={t('console.collapse')} aria-pressed={collapsed}>
+          {!embedded && <button type="button" onClick={() => setCollapsed((c) => !c)} className="hidden h-10 w-10 place-items-center rounded-xl text-ink-muted hover:text-ink lg:grid" aria-label={t('console.collapse')} aria-pressed={collapsed}>
             <Icon name="sidebar" size={18} />
-          </button>
+          </button>}
           <Search workers={workers} />
           <div className="ml-auto flex items-center gap-2">
-            <button type="button" onClick={toggleTheme} className="cx-input grid h-10 w-10 place-items-center text-ink-muted hover:text-ink" aria-label={mode === 'light' ? t('console.themeDark') : t('console.themeLight')}>
+            {!embedded && <button type="button" onClick={toggleTheme} className="cx-input grid h-10 w-10 place-items-center text-ink-muted hover:text-ink" aria-label={mode === 'light' ? t('console.themeDark') : t('console.themeLight')}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span key={mode} initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}>
                   <Icon name={mode === 'light' ? 'moon' : 'sun'} size={18} />
                 </motion.span>
               </AnimatePresence>
-            </button>
+            </button>}
             <Bell />
-            <div className="hidden items-center gap-2.5 pl-2 sm:flex">
+            {!embedded && <div className="hidden items-center gap-2.5 pl-2 sm:flex">
               <PersonaAvatar role={role} initials={ROLE_PERSON[role].initials} size={40} />
               <span className="hidden leading-tight xl:block">
                 <span className="block text-sm font-semibold text-ink">{ROLE_PERSON[role].name}</span>
                 <span className="block text-[11px] text-ink-faint">{t('roles.' + role)}</span>
               </span>
-            </div>
+            </div>}
           </div>
         </div>
 
         {/* compact section nav for small screens */}
-        <nav className="cx-scroll flex gap-1.5 overflow-x-auto px-4 pt-4 lg:hidden" aria-label={t('console.sections')}>
+        {!embedded && <nav className="cx-scroll flex gap-1.5 overflow-x-auto px-4 pt-4 lg:hidden" aria-label={t('console.sections')}>
           {navFor(role).flatMap((g) => g.items).map((it) => (
             <button key={it.id} type="button" onClick={() => onNav(it.id, it.target, it.internal)} aria-current={active === it.id ? 'page' : undefined} className="cx-nav !w-auto shrink-0 whitespace-nowrap !py-1.5 text-xs">
               <Icon name={it.icon} size={14} />{t(`console.nav.${it.id}`)}
             </button>
           ))}
-        </nav>
+        </nav>}
 
-        <main id="cx-top" className="scroll-mt-28 p-4 sm:p-6 xl:p-8">
+        <div id="cx-top" className="scroll-mt-28 p-4 sm:p-6 xl:p-8">
           {/* page header */}
           <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
             <div>
+              {!embedded && <>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-faint">{t('console.eyebrow')}</p>
               <h3 className="mt-1 font-display text-2xl font-semibold text-ink sm:text-[1.9rem]">{t('console.title')}</h3>
               <p className="mt-1 text-sm text-ink-muted">{t('console.sub')}</p>
-              <div className="mt-3 flex min-h-[28px] flex-wrap gap-2">
+              </>}
+              {embedded && <h3 className="sr-only">{t('console.title')}</h3>}
+              <div className={`${embedded ? '' : 'mt-3 '}flex min-h-[28px] flex-wrap gap-2`}>
                 <AnimatePresence>
                   {contractor && (
                     <motion.button key="c" type="button" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} onClick={() => setContractor(null)} className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-ink" style={{ background: 'rgb(var(--cx-card))', boxShadow: '0 0 0 1px rgb(var(--cx-line))' }} aria-label={`${t('console.clearFilter')}: ${contractorById(contractor).short}`}>
@@ -808,7 +812,7 @@ export function Console() {
               </ul>
             </Card>
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

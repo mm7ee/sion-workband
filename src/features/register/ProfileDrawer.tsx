@@ -7,7 +7,7 @@ import { contractorById, dateFromDays, docStatus, fullName, recentTaps, workerBy
 import type { Level } from '@/data/types';
 import { useApp } from '@/store/useApp';
 import { fmtDate, fmtDateTime } from '@/lib/format';
-import { scrollToSection } from '@/lib/scroll';
+import { scrollToSection } from '@/lib/nav';
 import { Avatar } from '@/components/Avatar';
 import { Ripple } from '@/components/Ripple';
 

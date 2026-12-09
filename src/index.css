@@ -164,7 +164,7 @@ body.is-offline { --ambient: 18 32 70; }
   @apply font-mono text-[11px] uppercase tracking-[0.18em] text-accent;
 }
 .h-section {
-  @apply font-display text-3xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-4xl lg:text-5xl;
+  @apply font-display text-3xl font-semibold leading-[1.1] tracking-tight text-ink sm:text-[2.1rem];
 }
 .chip {
   @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;

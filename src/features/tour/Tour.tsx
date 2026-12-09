@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SEED, workerById } from '@/data/generate';
 import { useApp } from '@/store/useApp';
-import { scrollToSection } from '@/lib/scroll';
+import { scrollToSection } from '@/lib/nav';
 import { setLanguage, setOfflineMode, switchRole } from '@/lib/actions';
 import { useTour } from './tourStore';
 import { ALERT_ROLES, canSee } from '@/lib/permissions';

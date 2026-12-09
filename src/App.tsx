@@ -6,7 +6,7 @@ import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { Loader } from '@/components/Loader';
 import { Contours } from '@/components/Contours';
 import { useReducedMotion } from '@/lib/hooks';
-import { setLenis } from '@/lib/scroll';
+import { setLenis } from '@/lib/nav';
 import { useApp } from '@/store/useApp';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { restoreSession, useSession } from '@/lib/session';

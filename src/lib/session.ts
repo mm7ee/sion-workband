@@ -3,6 +3,7 @@ import i18n from '@/i18n';
 import type { RoleId } from '@/data/types';
 import { useApp } from '@/store/useApp';
 import { ROLES, ROLE_PERSON } from './permissions';
+import { navigate } from './nav';
 import { applyAccent } from './actions';
 import { sfx } from './audio';
 
@@ -69,6 +70,7 @@ export function signIn(role: RoleId): void {
   const s = useApp.getState();
   s.setRole(role);
   applyAccent(role);
+  navigate('home', { replace: true });
   window.scrollTo(0, 0);
   useSession.setState({ role, lastRole: role, picking: false });
   s.toast(i18n.t('login.welcome', { name: ROLE_PERSON[role].name.split(' ')[0], role: i18n.t(`roles.${role}`) }), 'ok');

@@ -1,12 +1,13 @@
-import { useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { TopBar } from '@/components/TopBar';
 import { Toasts } from '@/components/Toasts';
 import { LinkStatus } from '@/components/LinkStatus';
 import { Footer } from '@/components/Footer';
-import { LazyMount, mountAll } from '@/components/LazyMount';
-import { Hero } from '@/features/hero/Hero';
+import { Sidebar } from '@/components/shell/Sidebar';
+import { Header } from '@/components/shell/Header';
+import { Overview } from '@/features/home/Overview';
+import { SettingsPage } from '@/features/settings/SettingsPage';
 import { GateSection } from '@/features/gate/GateSection';
 import { OfflineSection } from '@/features/offline/OfflineSection';
 import { DashboardSection } from '@/features/dashboard/DashboardSection';
@@ -20,45 +21,93 @@ import { Tour } from '@/features/tour/Tour';
 import { CommandPalette } from '@/features/palette/CommandPalette';
 import { Shortcuts } from '@/features/shortcuts/Shortcuts';
 import { PermissionsPanel } from '@/features/roles/PermissionsPanel';
-import { canSee } from '@/lib/permissions';
+import { canSee, type SectionId } from '@/lib/permissions';
+import { navigate, useNav } from '@/lib/nav';
 import { useApp } from '@/store/useApp';
 
+const PAGES: Record<SectionId, ComponentType> = {
+  gate: GateSection,
+  offline: OfflineSection,
+  dashboard: DashboardSection,
+  register: RegisterSection,
+  lifecycle: LifecycleSection,
+  alerts: AlertsSection,
+  mobile: MobileSection,
+  architecture: ArchitectureSection,
+};
+
+const SIDEBAR_KEY = 'sion-sidebar';
+const readCollapsed = (): boolean => {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
 /**
- * Everything behind sign-in. Split into its own chunk so the login page loads fast;
- * the login page warms this module in idle time (see lib/preload.ts), so sign-in is instant.
+ * Everything behind sign-in: a sidebar + header workspace that shows one page at a time.
+ * Split into its own chunk so the login page loads fast; the login page warms it in idle time (lib/preload.ts).
  */
 export default function AppShell({ ready }: { ready: boolean }) {
   const { t } = useTranslation();
   const role = useApp((s) => s.role);
-  const show = (id: string) => canSee(role, id);
+  const view = useNav((s) => s.view);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const main = useRef<HTMLElement>(null);
+  const first = useRef(true);
 
-  // first real interaction mounts the rest of the story so shortcuts and the tour always have a target
+  const allowed = view === 'home' || view === 'settings' || canSee(role, view);
+  const shown = allowed ? view : 'home';
+
+  // a role that cannot open this page (deep link, account switch) lands on the Overview
   useEffect(() => {
-    const on = () => mountAll();
-    window.addEventListener('keydown', on, { once: true, capture: true });
-    window.addEventListener('pointerdown', on, { once: true, capture: true });
-    return () => {
-      window.removeEventListener('keydown', on, { capture: true });
-      window.removeEventListener('pointerdown', on, { capture: true });
-    };
-  }, []);
+    if (!allowed) navigate('home', { replace: true });
+  }, [allowed]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0');
+    } catch {
+      /* private mode */
+    }
+  }, [collapsed]);
+
+  // page title + move focus to the new page for keyboard and screen-reader users
+  useEffect(() => {
+    const name = shown === 'home' ? t('shell.home') : shown === 'settings' ? t('shell.settings') : t(`shell.pages.${shown}`);
+    document.title = `${name} · Sion WorkBand`;
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    main.current?.focus({ preventScroll: true });
+  }, [shown, t]);
+
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
+  const Page = shown === 'home' || shown === 'settings' ? null : PAGES[shown];
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-      <a href="#gate" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-onaccent">{t('app.skip')}</a>
-      <TopBar />
-      <main className="relative">
-        <Hero ready={ready} />
-        {show('gate') && <LazyMount id="gate" minHeight={1150}><GateSection /></LazyMount>}
-        {show('offline') && <LazyMount id="offline" minHeight={900}><OfflineSection /></LazyMount>}
-        {show('dashboard') && <LazyMount id="dashboard" minHeight={1500}><DashboardSection /></LazyMount>}
-        {show('register') && <LazyMount id="register" minHeight={950}><RegisterSection /></LazyMount>}
-        {show('lifecycle') && <LazyMount id="lifecycle" minHeight={1000}><LifecycleSection /></LazyMount>}
-        {show('alerts') && <LazyMount id="alerts" minHeight={1050}><AlertsSection /></LazyMount>}
-        {show('mobile') && <LazyMount id="mobile" minHeight={1000}><MobileSection /></LazyMount>}
-        {show('architecture') && <LazyMount id="architecture" minHeight={1900}><ArchitectureSection /></LazyMount>}
-      </main>
-      <Footer />
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-onaccent">{t('app.skip')}</a>
+      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} mobileOpen={mobileOpen} onCloseMobile={closeMobile} />
+      <div className={`flex min-h-[100svh] flex-col transition-[padding] duration-300 ease-snap ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}`}>
+        <Header onMenu={() => setMobileOpen(true)} />
+        <main id="main" ref={main} tabIndex={-1} className="relative flex-1 outline-none" aria-label={t('shell.mainLabel')}>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={shown} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}>
+              {shown === 'home' ? <Overview ready={ready} /> : shown === 'settings' ? <SettingsPage /> : Page && (
+                <>
+                  <h1 className="sr-only">{t(`shell.pages.${shown}`)}</h1>
+                  <Page />
+                </>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+        <Footer />
+      </div>
       <ProfileDrawer />
       <LinkStatus />
       <Toasts />

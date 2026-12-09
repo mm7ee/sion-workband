@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useApp } from '@/store/useApp';
 import { ROLE_ACCENT, ROLE_ACCENT_LIGHT, ROLE_PERSON } from '@/lib/permissions';
 import { demoEmail, signOut } from '@/lib/session';
+import { navigate } from '@/lib/nav';
 import { Icon } from '@/components/icons/Icon';
 
 export function RoleMenu() {
@@ -34,6 +35,7 @@ export function RoleMenu() {
       <button
         className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-veil/5"
         aria-haspopup="menu"
+        aria-label={`${ROLE_PERSON[role].name}, ${t(`roles.${role}`)}`}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         data-tour="role"
@@ -43,7 +45,7 @@ export function RoleMenu() {
             <PersonaAvatar role={role} initials={ROLE_PERSON[role].initials} size={32} ring={`rgb(${(theme === 'light' ? ROLE_ACCENT_LIGHT : ROLE_ACCENT)[role]})`} />
           </motion.span>
         </AnimatePresence>
-        <span className="hidden text-left leading-tight xl:block">
+        <span className="hidden whitespace-nowrap text-left leading-tight 2xl:block">
           <span className="block text-xs text-ink-faint">{ROLE_PERSON[role].name}</span>
           <span className="block text-[13px] font-medium">{t(`roles.${role}`)}</span>
         </span>
@@ -77,6 +79,17 @@ export function RoleMenu() {
               }}
             >
               <span className="flex items-center gap-2"><Icon name="shield" size={14} />{t('app.permissions')}</span>
+            </button>
+            <button
+              role="menuitem"
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-ink-muted hover:bg-veil/5 hover:text-ink"
+              onClick={() => {
+                setOpen(false);
+                navigate('settings');
+              }}
+            >
+              <Icon name="cog" size={14} />
+              {t('shell.settings')}
             </button>
             <button
               role="menuitem"

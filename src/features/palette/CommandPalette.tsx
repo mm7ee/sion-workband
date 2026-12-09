@@ -4,10 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { contractorById, fullName } from '@/data/generate';
 import { useApp } from '@/store/useApp';
-import { scrollToSection } from '@/lib/scroll';
+import { scrollToSection } from '@/lib/nav';
 import { toggleLanguage, toggleOffline } from '@/lib/actions';
-import { NAV } from '@/components/TopBar';
-import { canSee } from '@/lib/permissions';
+import { canSee, SECTION_ORDER } from '@/lib/permissions';
 import { useTour } from '@/features/tour/tourStore';
 import { Avatar } from '@/components/Avatar';
 import type { Worker } from '@/data/types';
@@ -36,7 +35,8 @@ export function CommandPalette() {
   const items = useMemo<Item[]>(() => {
     const needle = q.trim().toLowerCase();
     const close = () => setOpen(false);
-    const sections: Item[] = (['hero', ...NAV] as string[]).filter((id) => canSee(role, id)).map((id) => ({ id: `s-${id}`, group: t('palette.sections'), label: t(`nav.${id}`), hint: `#${id}`, run: () => { close(); scrollToSection(id); } }));
+    const pageLabel = (id: string) => (id === 'hero' ? t('shell.home') : id === 'settings' ? t('shell.settings') : t(`shell.pages.${id}`));
+    const sections: Item[] = (['hero', ...SECTION_ORDER, 'settings'] as string[]).filter((id) => canSee(role, id)).map((id) => ({ id: `s-${id}`, group: t('palette.sections'), label: pageLabel(id), hint: id === 'hero' ? '/' : `/${id}`, run: () => { close(); scrollToSection(id); } }));
     const actions: Item[] = [
       { id: 'a-tap', group: t('palette.actions'), label: t('palette.tap'), hint: 'T', run: () => { close(); scrollToSection('gate'); useApp.getState().requestTap(); } },
       { id: 'a-off', group: t('palette.actions'), label: t('palette.toggleOffline'), hint: 'O', run: () => { close(); toggleOffline(); } },
