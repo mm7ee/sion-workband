@@ -93,7 +93,20 @@ The output is a static site in `dist/`.
 
 **Vercel**: import the repo. Framework preset: *Vite*. Build command: `npm run build`. Output directory: `dist`. `vercel.json` adds long-lived caching for hashed assets.
 
-**Cloudflare Pages**: build command `npm run build`, output directory `dist`. `public/_headers` adds the same caching.
+**Cloudflare Pages (how this repo deploys)**: every push runs `.github/workflows/deploy.yml`. The workflow runs `npm ci` and `npm run build`, then deploys `dist/` to the Pages project `sion-workband`:
+- A push to `main` updates production at https://sion-workband.pages.dev.
+- A push to any other branch gets its own preview URL, `https://<branch>.sion-workband.pages.dev`.
+- A failed type-check or build stops the deploy, so a broken build never goes live.
+- To deploy again without a new push, use *Actions → Deploy to Cloudflare Pages → Run workflow* on GitHub.
+
+The workflow needs two repository secrets:
+
+| Secret | What it is |
+|---|---|
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account ID |
+| `CLOUDFLARE_API_TOKEN` | An API token with **Account → Cloudflare Pages → Edit** permission |
+
+`public/_headers` adds long-lived caching for hashed assets. A manual deploy from a laptop still works: `npx wrangler@3 pages deploy dist --project-name sion-workband --branch main`.
 
 **Any static host**: upload the contents of `dist/`.
 

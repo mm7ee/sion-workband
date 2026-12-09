@@ -1,0 +1,42 @@
+name: Deploy to Cloudflare Pages
+
+# Every push builds the site and deploys it to the Cloudflare Pages project "sion-workband".
+# main  -> production (https://sion-workband.pages.dev)
+# other -> a preview URL for that branch (https://<branch>.sion-workband.pages.dev)
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build (type-check + Vite)
+        run: npm run build
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          wranglerVersion: '3'
+          command: pages deploy dist --project-name=sion-workband --branch=${{ github.ref_name }} --commit-hash=${{ github.sha }}
