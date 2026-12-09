@@ -112,6 +112,24 @@ The workflow needs two repository secrets:
 
 ## Performance and accessibility notes
 
+**Loading strategy**
+
+| Measured on slow 4G | Before | After |
+|---|---|---|
+| Login page, first visit | 2.8 s | 1.7 s |
+| Login page, repeat visit | 0.9 s | **0.1 s** (0 KB downloaded) |
+| Sign-in to app, cached | 2.7–3.9 s | **0.9 s** |
+| Sign-in to app, first visit (4 s to pick an account) | 3.0 s | **0.9 s** |
+| With no connection, after one visit | does not load | **works fully** |
+
+How it works:
+- **The login page ships on its own.** Everything behind sign-in (sections, charts, 3D) is a separate chunk, `AppShell`. The main bundle dropped from 917 KB to 325 KB.
+- **Idle-time prefetch.** While you pick an account, `src/lib/preload.ts` fetches the app chunk, then the hero and gate 3D scenes and the charts. Sign-in waits for that chunk instead of a fixed delay, so it is usually instant.
+- **Offline cache (service worker).** `vite-plugin-pwa` (Workbox) precaches the app shell, code, Latin fonts and worker photos, so repeat visits load from the device and the demo runs with no connection. The service worker registers 3 s after load so it never competes with the first paint. Hashed files are cache-first. A new deploy is picked up automatically, and the page reloads once when the update activates.
+- **HTTP caching.** In `public/_headers`, `/assets/*` is cached for a year as `immutable`. `index.html` and `sw.js` are `no-cache`, so every deploy is seen straight away.
+- **Paint first, 3D second.** The hero's headline and buttons render immediately with a lightweight placeholder. The WebGL scene starts once the browser is idle (`useAfterPaint`). The gate's 3D scene is created only when you scroll near it.
+- **The intro animation plays once per device.** Returning visitors go straight to the login page.
+
 - 3D scenes are code-split and loaded on demand. DPR is clamped to 1–1.75, worker dots and particles are instanced, and each canvas stops rendering when it is off-screen.
 - Shaders are compiled with `renderer.compileAsync` before the first frame, and each canvas fades in only once it is fully compiled.
 - Sections below the hero mount as they approach the viewport (or on first interaction), which keeps startup light.

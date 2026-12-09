@@ -414,6 +414,7 @@ export const en = {
     hide: 'Hide password',
     submit: 'Sign in',
     signingIn: 'Signing in…',
+    loadFailed: 'Couldn’t load the app — check the connection and try again.',
     welcomeBack: 'Welcome back',
     continueLead: 'Pick up where you left off, or sign in with another demo account.',
     continueAs: 'Continue as {{name}}',

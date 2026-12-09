@@ -12,3 +12,12 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// Offline cache (service worker): registered after load + idle so it never competes with first paint.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    window.setTimeout(() => {
+      void import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true }));
+    }, 3000);
+  });
+}

@@ -62,3 +62,28 @@ export function useNow(interval = 1000): number {
   }, [interval]);
   return now;
 }
+
+/**
+ * True once the current screen has painted and the browser is idle.
+ * Heavy work (WebGL context + shader compile) waits for this so text and controls appear first.
+ */
+export function useAfterPaint(timeout = 700): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    let idle = 0;
+    const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => {
+        if (w.requestIdleCallback) idle = w.requestIdleCallback(() => setReady(true), { timeout });
+        else idle = window.setTimeout(() => setReady(true), 120);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      if (w.cancelIdleCallback) w.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
+  }, [timeout]);
+  return ready;
+}

@@ -416,6 +416,7 @@ export const fr: Resources = {
     hide: 'Masquer le mot de passe',
     submit: 'Se connecter',
     signingIn: 'Connexion…',
+    loadFailed: 'Impossible de charger l’application — vérifiez la connexion et réessayez.',
     welcomeBack: 'Bon retour',
     continueLead: 'Reprenez où vous en étiez, ou connectez-vous avec un autre compte de démo.',
     continueAs: 'Continuer en tant que {{name}}',

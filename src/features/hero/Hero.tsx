@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useTranslation } from 'react-i18next';
-import { useInView, useIsMobile, useReducedMotion } from '@/lib/hooks';
+import { useAfterPaint, useInView, useIsMobile, useReducedMotion } from '@/lib/hooks';
 import { scrollToSection } from '@/lib/scroll';
 import { visibleSections } from '@/lib/permissions';
 import { useApp } from '@/store/useApp';
@@ -33,6 +33,8 @@ export function Hero({ ready }: { ready: boolean }) {
   const copy = useRef<HTMLDivElement>(null);
   const [viewRef, inView] = useInView<HTMLDivElement>('0px');
   const startTour = useTour((s) => s.start);
+  // paint the headline and buttons first; the 3D scene starts once the browser is idle
+  const painted = useAfterPaint();
 
   useEffect(() => {
     if (reduced || !section.current || !copy.current) return;
@@ -72,7 +74,7 @@ export function Hero({ ready }: { ready: boolean }) {
             </div>
           }
         >
-          {ready && <HeroScene progress={progress} active={inView} reduced={reduced} mobile={mobile} />}
+          {ready && painted && <HeroScene progress={progress} active={inView} reduced={reduced} mobile={mobile} />}
         </Suspense>
       </div>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-navy-950/80 via-navy-950/30 to-transparent" />

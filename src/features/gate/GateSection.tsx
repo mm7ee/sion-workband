@@ -69,7 +69,12 @@ export function GateSection() {
   const bands = useApp((s) => s.bands);
   const reduced = useReducedMotion();
   const mobile = useIsMobile();
-  const [viewRef, inView] = useInView<HTMLDivElement>();
+  const [viewRef, inView] = useInView<HTMLDivElement>('600px');
+  // create the WebGL scene only once the stage first comes near the viewport (not at sign-in)
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (inView) setArmed(true);
+  }, [inView]);
   const [phase, setPhase] = useState<GatePhase>('idle');
   const [event, setEvent] = useState<TapEvent | null>(null);
   const [nonce, setNonce] = useState(0);
@@ -114,7 +119,7 @@ export function GateSection() {
         <div ref={viewRef} className="glass relative h-[460px] overflow-hidden lg:col-span-7 lg:h-[560px]">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_60%,rgb(20_168_155/0.12),transparent_65%)]" />
           <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-ink-faint">…</div>}>
-            <GateScene
+            {armed && <GateScene
               phase={phase}
               led={resultColor}
               granted={event?.result !== 'denied'}
@@ -124,7 +129,7 @@ export function GateSection() {
               mobile={mobile}
               offline={offline}
               screen={<ReaderScreen phase={phase} event={event} />}
-            />
+            />}
           </Suspense>
           <div className="absolute left-4 right-4 top-4 flex flex-wrap items-start justify-between gap-3">
             <div className="seg" role="radiogroup" aria-label={t('gate.scenario')}>

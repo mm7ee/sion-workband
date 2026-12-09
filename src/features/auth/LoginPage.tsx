@@ -5,7 +5,7 @@ import type { Lang, RoleId } from '@/data/types';
 import { contractorById } from '@/data/generate';
 import { Wordmark } from '@/components/Logo';
 import { Avatar, PersonaAvatar } from '@/components/Avatar';
-import { ThemeToggle } from '@/components/TopBar';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { Icon, type IconName } from '@/components/icons/Icon';
 import { useApp, useHeadcount } from '@/store/useApp';
 import { useTheme } from '@/lib/theme';
@@ -13,6 +13,7 @@ import { applyAccent, setLanguage } from '@/lib/actions';
 import { CONTRACTOR_SELF, ROLES, ROLE_ACCENT, ROLE_ACCENT_LIGHT, ROLE_PERSON } from '@/lib/permissions';
 import { DEMO_PASSWORD, demoEmail, forgetAccount, roleForEmail, setPicking, signIn, useSession } from '@/lib/session';
 import { sfx } from '@/lib/audio';
+import { loadShell } from '@/lib/preload';
 
 const ORG = (role: RoleId): string =>
   role === 'contractor' ? contractorById(CONTRACTOR_SELF).name : role === 'client' ? 'Sion Global' : role === 'supervisor' ? 'Mabala Platinum' : 'Sion WorkBand';
@@ -48,7 +49,6 @@ export function LoginPage({ ready }: { ready: boolean }) {
   const crew = useMemo(() => workers.filter((w) => w.siteId === 'ZA').slice(0, 5), [workers]);
   const timer = useRef<number>();
   const ids = { email: useId(), pw: useId(), err: useId(), hint: useId() };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const accent = (r: RoleId) => `rgb(${(theme === 'light' ? ROLE_ACCENT_LIGHT : ROLE_ACCENT)[r]})`;
 
@@ -72,7 +72,15 @@ export function LoginPage({ ready }: { ready: boolean }) {
     if (timer.current) return;
     setBusy(true);
     applyAccent(role);
-    timer.current = window.setTimeout(() => signIn(role), 650);
+    // wait for the app chunk (normally prefetched already) with a short floor so the spinner doesn't flicker
+    timer.current = 1;
+    Promise.all([loadShell(), new Promise((r) => window.setTimeout(r, 220))])
+      .then(() => signIn(role))
+      .catch(() => {
+        timer.current = undefined;
+        setBusy(false);
+        setError(t('login.loadFailed'));
+      });
   };
   const spinner = <motion.span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.7, ease: 'linear' }} />;
 
@@ -91,7 +99,7 @@ export function LoginPage({ ready }: { ready: boolean }) {
       className="relative z-10 flex min-h-screen flex-col"
       initial={{ opacity: 0 }}
       animate={{ opacity: ready ? 1 : 0 }}
-      exit={{ opacity: 0, scale: 0.985, filter: 'blur(6px)' }}
+      exit={{ opacity: 0, scale: 0.99, transition: { duration: 0.18 } }}
       transition={{ duration: 0.35 }}
     >
       <header className="flex items-center justify-between gap-3 px-5 py-4 sm:px-8">
